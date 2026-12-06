@@ -1,0 +1,8 @@
+# temporary: checks lauf's runner hook (removed after the test)
+name: lauf runner check
+on: push
+jobs:
+  check:
+    runs-on: lauf-4
+    steps:
+      - run: echo "run $GITHUB_RUN_ID of $GITHUB_REPOSITORY on $(hostname)"

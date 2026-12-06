@@ -40,5 +40,9 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then
             LAUF_AGENT_GATEWAY="https://lauf.dev" LAUF_AGENT_ONCE=1 LAUF_NO_UPDATE_CHECK=1 lauf agent
           else
-            sudo -E env LAUF_AGENT_GATEWAY="https://lauf.dev" LAUF_AGENT_ONCE=1 LAUF_NO_UPDATE_CHECK=1 "$(command -v lauf)" agent
+            # sudo -E is refused on GitHub's runners: the agent's settings and the OIDC request are passed by name
+            sudo env LAUF_AGENT_GATEWAY="https://lauf.dev" LAUF_AGENT_ONCE=1 LAUF_NO_UPDATE_CHECK=1 \
+              LAUF_AGENT_NAME="$LAUF_AGENT_NAME" LAUF_AGENT_BOOTSTRAP="$LAUF_AGENT_BOOTSTRAP" \
+              ACTIONS_ID_TOKEN_REQUEST_URL="$ACTIONS_ID_TOKEN_REQUEST_URL" ACTIONS_ID_TOKEN_REQUEST_TOKEN="$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$(command -v lauf)" agent
           fi

@@ -1,0 +1,44 @@
+# Added by lauf (https://lauf.dev): lets "lauf -runner github" build this repository on its GitHub-hosted runners.
+# lauf starts it with workflow_dispatch; each run builds one lauf build of this repository's code – the uploaded
+# working tree, in the project's image – and streams the log back. Remove this file to switch it off.
+name: lauf runner
+run-name: lauf build ${{ inputs.lauf_agent }}
+on:
+  workflow_dispatch:
+    inputs:
+      lauf_agent:
+        description: "Set by lauf: the build's agent name"
+        type: string
+        required: true
+      lauf_boot:
+        description: "Set by lauf: the one-time agent token"
+        type: string
+        required: true
+      lauf_os:
+        description: "Set by lauf: linux or macos"
+        type: string
+        required: false
+        default: linux
+jobs:
+  build:
+    runs-on: ${{ inputs.lauf_os == 'macos' && 'macos-latest' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      id-token: write # the runner proves to lauf that it runs this workflow of this repository
+    timeout-minutes: 180
+    steps:
+      - name: Install lauf
+        run: |
+          curl -fsSL "https://lauf.dev/install.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the lauf build
+        env:
+          LAUF_AGENT_NAME: ${{ inputs.lauf_agent }}
+          LAUF_AGENT_BOOTSTRAP: ${{ inputs.lauf_boot }}
+        run: |
+          echo "::add-mask::$LAUF_AGENT_BOOTSTRAP"
+          if [ "$RUNNER_OS" = macOS ]; then
+            LAUF_AGENT_GATEWAY="https://lauf.dev" LAUF_AGENT_ONCE=1 LAUF_NO_UPDATE_CHECK=1 lauf agent
+          else
+            sudo -E env LAUF_AGENT_GATEWAY="https://lauf.dev" LAUF_AGENT_ONCE=1 LAUF_NO_UPDATE_CHECK=1 "$(command -v lauf)" agent
+          fi
